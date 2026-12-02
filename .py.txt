@@ -1,0 +1,308 @@
+
+import random
+import string
+
+
+# ==========================================
+# EXCEPCIONES PERSONALIZADAS
+# ==========================================
+
+class LongitudInvalidaError(Exception):
+    """Error cuando la longitud no es permitida."""
+    pass
+
+
+class DatoNoNumericoError(Exception):
+    """Error cuando el usuario no ingresa un numero."""
+    pass
+
+
+class ContrasenaIncorrectaError(Exception):
+    """Error cuando la contrasena no cumple los requisitos."""
+    pass
+
+
+# ==========================================
+# CLASE CONTRASENA
+# ==========================================
+
+class Contrasena:
+
+    ESPECIALES = "¿¡?=)(/¨*+-%&$#!."
+
+    def __init__(self, longitud):
+
+        if longitud < 8:
+            raise LongitudInvalidaError(
+                "La contrasena debe tener minimo 8 caracteres."
+            )
+
+        self.maximo = (
+            len(string.ascii_uppercase)
+            + len(string.ascii_lowercase)
+            + len(string.digits)
+            + len(set(self.ESPECIALES))
+        )
+
+        if longitud > self.maximo:
+            raise LongitudInvalidaError(
+                "La longitud supera los caracteres disponibles."
+            )
+
+        self.longitud = longitud
+        self.valor = ""
+
+    # Metodo para generar la contrasena
+    def generar(self):
+
+        # Seleccionar un caracter obligatorio de cada grupo
+        grupos = [
+            random.choice(string.ascii_uppercase),
+            random.choice(string.ascii_lowercase),
+            random.choice(string.digits),
+            random.choice(self.ESPECIALES)
+        ]
+
+        # Reunir todos los caracteres permitidos
+        disponibles = (
+            string.ascii_uppercase
+            + string.ascii_lowercase
+            + string.digits
+            + self.ESPECIALES
+        )
+
+        # Eliminar caracteres ya seleccionados
+        restantes = [
+            c for c in disponibles if c not in grupos
+        ]
+
+        # Seleccionar caracteres adicionales sin repetir
+        adicionales = random.sample(
+            restantes, self.longitud - 4
+        )
+
+        # Mezclar todos los caracteres aleatoriamente
+        caracteres = grupos + adicionales
+        random.shuffle(caracteres)
+
+        # Convertir la lista en una cadena
+        self.valor = "".join(caracteres)
+
+        return self.valor
+
+    # Metodo para validar la contrasena
+    def validar(self):
+
+        clave = self.valor
+
+        condiciones = [
+            len(clave) >= 8,
+            any(c.isupper() for c in clave),
+            any(c.islower() for c in clave),
+            any(c.isdigit() for c in clave),
+            any(c in self.ESPECIALES for c in clave),
+            len(clave) == len(set(clave))
+        ]
+
+        return all(condiciones)
+
+
+# ==========================================
+# CLASE COFRE
+# ==========================================
+
+class Cofre:
+
+    TIPOS = {
+        "Comun": 10,
+        "Raro": 25,
+        "Legendario": 50,
+        "Maldito": -20
+    }
+
+    def __init__(self, tipo):
+
+        self.tipo = tipo
+        self.puntos = self.TIPOS[tipo]
+
+    # Seleccionar un cofre aleatoriamente
+    @staticmethod
+    def seleccionar_cofre():
+
+        tipo = random.choices(
+            ["Comun", "Raro", "Legendario"],
+            weights=[60, 30, 10]
+        )[0]
+
+        return Cofre(tipo)
+
+    # Mostrar el resultado del cofre
+    def mostrar_resultado(self):
+
+        print("\n================================")
+        print("       RESULTADO DEL COFRE")
+        print("================================")
+        print("Tipo de cofre:", self.tipo)
+        print("Puntos obtenidos:", self.puntos)
+
+
+# ==========================================
+# CLASE JUEGOCAZADOR
+# ==========================================
+
+class JuegoCazador:
+
+    def __init__(self):
+
+        self.puntaje = 0
+        self.rondas = 0
+
+    # Solicitar y validar la longitud
+    def solicitar_longitud(self):
+
+        try:
+
+            entrada = input(
+                "\nIngrese la longitud de la contrasena: "
+            ).strip()
+
+            if not entrada.isdigit():
+                raise DatoNoNumericoError(
+                    "Debe ingresar un numero entero."
+                )
+
+            longitud = int(entrada)
+
+            if longitud < 8:
+                raise LongitudInvalidaError(
+                    "La longitud minima es de 8 caracteres."
+                )
+
+            maximo = (
+                26 + 26 + 10
+                + len(set(Contrasena.ESPECIALES))
+            )
+
+            if longitud > maximo:
+                raise LongitudInvalidaError(
+                    "La longitud supera el maximo permitido."
+                )
+
+            return longitud
+
+        except (
+            DatoNoNumericoError,
+            LongitudInvalidaError
+        ) as error:
+
+            print("\nERROR:", error)
+            return None
+
+    # Ejecutar una ronda del juego
+    def jugar_ronda(self):
+
+        longitud = self.solicitar_longitud()
+
+        if longitud is None:
+            return
+
+        # Crear el objeto contrasena
+        clave = Contrasena(longitud)
+
+        # Generar la contrasena aleatoria
+        resultado = clave.generar()
+
+        print("\n================================")
+        print("    CONTRASENA GENERADA")
+        print("================================")
+        print("Tu contrasena es:", resultado)
+
+        self.rondas += 1
+
+        try:
+
+            # Comprobar si la contrasena es valida
+            if not clave.validar():
+
+                raise ContrasenaIncorrectaError(
+                    "La contrasena no cumple los requisitos."
+                )
+
+            print("\nContrasena valida.")
+            print("¡Cofre desbloqueado!")
+
+            # Seleccionar un cofre aleatorio
+            cofre = Cofre.seleccionar_cofre()
+
+        except ContrasenaIncorrectaError as error:
+
+            print("\nERROR:", error)
+            print("Has encontrado un cofre maldito.")
+
+            cofre = Cofre("Maldito")
+
+        # Mostrar el resultado y actualizar puntos
+        cofre.mostrar_resultado()
+
+        self.puntaje += cofre.puntos
+
+        print("\n================================")
+        print("       ESTADO DEL JUGADOR")
+        print("================================")
+        print("Puntaje acumulado:", self.puntaje)
+        print("Rondas jugadas:", self.rondas)
+
+    # Iniciar el juego
+    def iniciar(self):
+
+        print("\n" + "=" * 45)
+        print("       CAZADOR DE CONTRASENAS")
+        print("=" * 45)
+
+        print("\n¡Bienvenido, cazador!")
+        print("Genera contrasenas y descubre cofres.")
+        print("\nReglas del juego:")
+        print("- Minimo 8 caracteres.")
+        print("- Una letra mayuscula.")
+        print("- Una letra minuscula.")
+        print("- Un numero.")
+        print("- Un caracter especial.")
+        print("- No se permiten caracteres repetidos.")
+
+        continuar = "s"
+
+        while continuar == "s":
+
+            self.jugar_ronda()
+
+            # Preguntar si desea continuar
+            while True:
+
+                continuar = input(
+                    "\n¿Desea jugar otra ronda? (s/n): "
+                ).strip().lower()
+
+                if continuar in ("s", "n"):
+                    break
+
+                print("Opcion incorrecta. Escriba s o n.")
+
+        # Mostrar resumen final
+        print("\n" + "=" * 45)
+        print("          FIN DEL JUEGO")
+        print("=" * 45)
+
+        print("Total de rondas:", self.rondas)
+        print("Puntaje final:", self.puntaje)
+
+        print("\n¡Gracias por jugar, cazador!")
+
+
+# ==========================================
+# PROGRAMA PRINCIPAL
+# ==========================================
+
+if __name__ == "__main__":
+
+    juego = JuegoCazador()
+    juego.iniciar()
